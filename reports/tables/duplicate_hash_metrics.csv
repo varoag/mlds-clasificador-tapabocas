@@ -1,0 +1,2 @@
+total_records,unique_non_null_hashes,repeated_hash_groups,records_in_duplicate_groups,additional_duplicate_records,hash_groups_with_label_conflicts
+11792,11619,131,304,173,0

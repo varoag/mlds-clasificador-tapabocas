@@ -1,0 +1,7 @@
+resolution_range,WithMask,WithoutMask
+Menos de 64,423,29
+64 a 127,397,5826
+128 a 191,67,54
+192 a 223,0,0
+224 a 319,4993,0
+320 o más,3,0

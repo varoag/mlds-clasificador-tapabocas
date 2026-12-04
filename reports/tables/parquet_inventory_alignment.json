@@ -1,0 +1,16 @@
+{
+  "parquet_records": 11792,
+  "inventory_records": 11792,
+  "matching_path_multiset": true,
+  "matching_path_and_label_multiset": true,
+  "matching_unique_basenames": 10915,
+  "parquet_unique_basenames": 10915,
+  "inventory_unique_basenames": 10915,
+  "paths_only_in_parquet": [],
+  "paths_only_in_inventory": [],
+  "dimension_mismatch_count": 0,
+  "dimension_mismatches_sample": [],
+  "image_sha256_mismatch_count": 0,
+  "image_sha256_mismatches_sample": [],
+  "image_decode_errors_during_alignment": 0
+}

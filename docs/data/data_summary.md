@@ -1,27 +1,89 @@
-# Reporte de Datos
+# Resumen del análisis exploratorio de datos
 
-Este documento contiene los resultados del análisis exploratorio de datos.
+> Este documento se genera mediante `python scripts/eda/main.py`. Las cifras reflejan los archivos fuente encontrados en esta ejecución.
 
-## Resumen general de los datos
+## 1. Resumen ejecutivo
 
-En esta sección se presenta un resumen general de los datos. Se describe el número total de observaciones, variables, el tipo de variables, la presencia de valores faltantes y la distribución de las variables.
+El inventario contiene **11,792 registros**. Se identificaron 5,883 imágenes WithMask (49.89 %) y 5,909 imágenes WithoutMask (50.11 %).
 
-## Resumen de calidad de los datos
+## 2. Distribución de clases
 
-En esta sección se presenta un resumen de la calidad de los datos. Se describe la cantidad y porcentaje de valores faltantes, valores extremos, errores y duplicados. También se muestran las acciones tomadas para abordar estos problemas.
+| Clase | Registros | Porcentaje |
+|---|---:|---:|
+| WithMask | 5,883 | 49.89 % |
+| WithoutMask | 5,909 | 50.11 % |
 
-## Variable objetivo
+![Distribución de clases](../../reports/figures/class_distribution.png)
 
-En esta sección se describe la variable objetivo. Se muestra la distribución de la variable y se presentan gráficos que permiten entender mejor su comportamiento.
+## 3. Estadísticas de dimensiones
 
-## Variables individuales
+| scope       | variable     | count | mean    | median | std    | min  | max   |
+| ----------- | ------------ | ----- | ------- | ------ | ------ | ---- | ----- |
+| all         | width_px     | 11792 | 152.861 | 115.0  | 62.881 | 25.0 | 563.0 |
+| all         | height_px    | 11792 | 152.861 | 115.0  | 62.881 | 25.0 | 563.0 |
+| all         | aspect_ratio | 11792 | 1.0     | 1.0    | 0.0    | 1.0  | 1.0   |
+| WithMask    | width_px     | 5883  | 201.308 | 224.0  | 55.982 | 25.0 | 563.0 |
+| WithMask    | height_px    | 5883  | 201.308 | 224.0  | 55.982 | 25.0 | 563.0 |
+| WithMask    | aspect_ratio | 5883  | 1.0     | 1.0    | 0.0    | 1.0  | 1.0   |
+| WithoutMask | width_px     | 5909  | 104.627 | 105.0  | 10.346 | 26.0 | 156.0 |
+| WithoutMask | height_px    | 5909  | 104.627 | 105.0  | 10.346 | 26.0 | 156.0 |
+| WithoutMask | aspect_ratio | 5909  | 1.0     | 1.0    | 0.0    | 1.0  | 1.0   |
 
-En esta sección se presenta un análisis detallado de cada variable individual. Se muestran estadísticas descriptivas, gráficos de distribución y de relación con la variable objetivo (si aplica). Además, se describen posibles transformaciones que se pueden aplicar a la variable.
+![Distribución de dimensiones](../../reports/figures/image_dimensions_distribution.png)
 
-## Ranking de variables
+![Proporción de aspecto](../../reports/figures/image_aspect_ratio.png)
 
-En esta sección se presenta un ranking de las variables más importantes para predecir la variable objetivo. Se utilizan técnicas como la correlación, el análisis de componentes principales (PCA) o la importancia de las variables en un modelo de aprendizaje automático.
+## 4. Distribución por rangos de resolución
 
-## Relación entre variables explicativas y variable objetivo
+| resolution_range | WithMask | WithoutMask |
+| ---------------- | -------- | ----------- |
+| Menos de 64      | 423      | 29          |
+| 64 a 127         | 397      | 5826        |
+| 128 a 191        | 67       | 54          |
+| 192 a 223        | 0        | 0           |
+| 224 a 319        | 4993     | 0           |
+| 320 o más        | 3        | 0           |
 
-En esta sección se presenta un análisis de la relación entre las variables explicativas y la variable objetivo. Se utilizan gráficos como la matriz de correlación y el diagrama de dispersión para entender mejor la relación entre las variables. Además, se pueden utilizar técnicas como la regresión lineal para modelar la relación entre las variables.
+![Rangos de resolución](../../reports/figures/resolution_distribution.png)
+
+## 5. Modos de color
+
+Los conteos por modo se guardan en `reports/tables/color_modes.csv` y la figura en `reports/figures/image_color_modes.png`.
+
+## 6. Calidad, faltantes y duplicados
+
+- Registros: 11,792.
+- Etiquetas inválidas: 0.
+- Inconsistencias etiqueta/clase: 0.
+- Dimensiones inválidas: 0.
+- SHA-256 inválidos o faltantes: 0.
+- Rutas vacías: 0.
+- Grupos hash repetidos: 131.
+- Registros en grupos duplicados: 304.
+- Registros adicionales por duplicidad: 173.
+- Grupos hash con conflicto de etiqueta: 0.
+
+![Valores faltantes](../../reports/figures/missing_values.png)
+
+![Frecuencia de duplicados](../../reports/figures/duplicate_hashes.png)
+
+## 7. Integridad de las imágenes binarias
+
+- Total inspeccionado: 11,792.
+- Imágenes válidas: 11,792.
+- Imágenes inválidas: 0.
+- Formatos: `{'PNG': 11792}`.
+- Modos: `{'RGB': 11792}`.
+- La comparación de ruta/etiqueta/dimensiones y SHA-256 se encuentra en `reports/tables/parquet_inventory_alignment.json`.
+
+![Muestras reales](../../reports/figures/image_samples.png)
+
+## 8. Hallazgos e implicaciones
+
+Interprete la diferencia entre clases y resolución como posible asociación espuria. La distribución global de clases no garantiza que las condiciones visuales estén balanceadas.
+Conserve las imágenes originales y evalúe las métricas por subgrupos de resolución en fases posteriores.
+Si el escenario final recibe fotografías móviles completas, podría requerirse detección de rostros antes de clasificar.
+
+## 9. Archivos derivados
+
+Las tablas CSV/JSON están en `reports/tables/`; las figuras PNG, en `reports/figures/`.

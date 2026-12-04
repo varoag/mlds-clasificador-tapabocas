@@ -1,0 +1,134 @@
+{
+  "overview": {
+    "records": 11792,
+    "columns_count": 8,
+    "columns": [
+      "row_id",
+      "image_path",
+      "label",
+      "class_name",
+      "width_px",
+      "height_px",
+      "mode",
+      "image_sha256"
+    ],
+    "dtypes": {
+      "row_id": "int64",
+      "image_path": "str",
+      "label": "int64",
+      "class_name": "str",
+      "width_px": "int64",
+      "height_px": "int64",
+      "mode": "str",
+      "image_sha256": "str"
+    },
+    "class_counts": {
+      "WithoutMask": 5909,
+      "WithMask": 5883
+    }
+  },
+  "class_distribution": [
+    {
+      "class_name": "WithMask",
+      "count": 5883,
+      "percentage": 49.8898
+    },
+    {
+      "class_name": "WithoutMask",
+      "count": 5909,
+      "percentage": 50.1102
+    }
+  ],
+  "class_imbalance": {
+    "total": 11792,
+    "class_counts": {
+      "WithMask": 5883,
+      "WithoutMask": 5909
+    },
+    "class_percentages": {
+      "WithMask": 49.8898,
+      "WithoutMask": 50.1102
+    },
+    "majority_to_minority_ratio": 1.0044195138534762,
+    "is_balanced_by_ratio_1_5": true
+  },
+  "quality": {
+    "records": 11792,
+    "missing_values": {
+      "row_id": {
+        "missing_count": 0,
+        "missing_percentage": 0.0
+      },
+      "image_path": {
+        "missing_count": 0,
+        "missing_percentage": 0.0
+      },
+      "label": {
+        "missing_count": 0,
+        "missing_percentage": 0.0
+      },
+      "class_name": {
+        "missing_count": 0,
+        "missing_percentage": 0.0
+      },
+      "width_px": {
+        "missing_count": 0,
+        "missing_percentage": 0.0
+      },
+      "height_px": {
+        "missing_count": 0,
+        "missing_percentage": 0.0
+      },
+      "mode": {
+        "missing_count": 0,
+        "missing_percentage": 0.0
+      },
+      "image_sha256": {
+        "missing_count": 0,
+        "missing_percentage": 0.0
+      }
+    },
+    "invalid_labels": 0,
+    "label_class_mismatches": 0,
+    "invalid_dimensions": 0,
+    "invalid_sha256": 0,
+    "blank_image_paths": 0,
+    "duplicate_row_ids": 0,
+    "duplicate_image_paths": 1754,
+    "duplicate_hashes": {
+      "total_records": 11792,
+      "unique_non_null_hashes": 11619,
+      "repeated_hash_groups": 131,
+      "records_in_duplicate_groups": 304,
+      "additional_duplicate_records": 173,
+      "hash_groups_with_label_conflicts": 0
+    }
+  },
+  "image_integrity": {
+    "total": 11792,
+    "valid": 11792,
+    "invalid": 0,
+    "formats": {
+      "PNG": 11792
+    },
+    "modes": {
+      "RGB": 11792
+    }
+  },
+  "parquet_inventory_alignment": {
+    "parquet_records": 11792,
+    "inventory_records": 11792,
+    "matching_path_multiset": true,
+    "matching_path_and_label_multiset": true,
+    "matching_unique_basenames": 10915,
+    "parquet_unique_basenames": 10915,
+    "inventory_unique_basenames": 10915,
+    "paths_only_in_parquet": [],
+    "paths_only_in_inventory": [],
+    "dimension_mismatch_count": 0,
+    "dimension_mismatches_sample": [],
+    "image_sha256_mismatch_count": 0,
+    "image_sha256_mismatches_sample": [],
+    "image_decode_errors_during_alignment": 0
+  }
+}

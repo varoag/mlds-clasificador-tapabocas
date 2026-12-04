@@ -1,5 +1,23 @@
-**/*__pycache__/*
-*.env
-env_vars*
-credentials*
-**/build/*
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Archivos temporales
+*.tmp
+*.log
+
+# Los datos originales y resultados pequeños del proyecto no se ignoran por defecto.
+# Las imágenes procesadas opcionales pueden ser pesadas y se generan localmente.
+data/processed/images/

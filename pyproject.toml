@@ -1,16 +1,41 @@
 [build-system]
-requires = ["setuptools", "setuptools-scm"]
+requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "nombre_paquete"
-version = "0.1.0"
-authors = [{name = "autor1", email = "correo@correo.com"}]
-description = "Descripción del proyecto"
-requires-python = ">3.8"
+name = "tapabocas"
+version = "0.2.0"
+description = "EDA y preprocesamiento reproducible para el clasificador de fotografías con y sin tapabocas."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Uso académico" }
+authors = [{ name = "Proyecto académico MLDS M6" }]
 dependencies = [
-    "numpy"
+  "numpy>=1.24",
+  "pandas>=2.0",
+  "matplotlib>=3.7",
+  "seaborn>=0.13",
+  "Pillow>=10.0",
+  "pyarrow>=19.0",
+  "scikit-learn>=1.3",
 ]
 
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.5"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
 [tool.setuptools.packages.find]
-where = ["src/"]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]

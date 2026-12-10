@@ -1,0 +1,67 @@
+{
+  "seed": 42,
+  "source_inventory": "C:\\Users\\celtar\\Documents\\LIBROS\\NUEVA\\mlds-clasificador-tapabocas\\data\\interim\\inventory.csv",
+  "source_parquet": "C:\\Users\\celtar\\Documents\\LIBROS\\NUEVA\\mlds-clasificador-tapabocas\\data\\raw\\train.parquet",
+  "cleaning": {
+    "input_records": 11792,
+    "quality_excluded_records": 1754,
+    "duplicate_records_removed": 18,
+    "clean_records": 10020,
+    "unique_sha256_after_cleaning": 10020,
+    "conflicting_hash_groups": 0,
+    "class_distribution_after_cleaning": {
+      "WithoutMask": 5032,
+      "WithMask": 4988
+    }
+  },
+  "splits": {
+    "train": {
+      "records": 7014,
+      "percentage": 70.0,
+      "class_counts": {
+        "1": 3522,
+        "0": 3492
+      },
+      "unique_groups": 7014
+    },
+    "validation": {
+      "records": 1503,
+      "percentage": 15.0,
+      "class_counts": {
+        "1": 755,
+        "0": 748
+      },
+      "unique_groups": 1503
+    },
+    "test": {
+      "records": 1503,
+      "percentage": 15.0,
+      "class_counts": {
+        "1": 755,
+        "0": 748
+      },
+      "unique_groups": 1503
+    }
+  },
+  "total_split_records": 10020,
+  "hash_leakage_checks": {
+    "train_validation_disjoint": true,
+    "train_test_disjoint": true,
+    "validation_test_disjoint": true
+  },
+  "image_export": {
+    "enabled": false,
+    "image_size": null,
+    "exported_images_by_split": null
+  },
+  "outputs": [
+    "clean_inventory.csv",
+    "quality_excluded_records.csv",
+    "duplicate_records_removed.csv",
+    "removed_records.csv",
+    "train.csv",
+    "validation.csv",
+    "test.csv",
+    "preprocessing_summary.json"
+  ]
+}

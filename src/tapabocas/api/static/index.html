@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Clasificador de Tapabocas</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <p class="eyebrow">MLDS · Fase 4 · Despliegue</p>
+      <h1>Clasificador de tapabocas</h1>
+      <p class="subtitle">Carga una fotografía con un rostro principal visible para estimar si usa tapabocas.</p>
+    </header>
+
+    <section class="card">
+      <h2>1. Cargar imagen</h2>
+      <div class="upload-row">
+        <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" />
+        <button id="predictBtn" class="primary" type="button">Clasificar</button>
+      </div>
+      <p class="hint">Formatos: JPG, PNG, WEBP, BMP. Máximo configurado por el servicio (por defecto 5 MB).</p>
+      <div class="preview-wrap">
+        <img id="preview" class="preview hidden" alt="Vista previa de la imagen seleccionada" />
+        <div id="previewPlaceholder" class="preview-placeholder">Vista previa de la imagen</div>
+      </div>
+      <p id="status" class="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <h2>2. Resultado</h2>
+      <div id="resultEmpty" class="muted">Aún no hay una predicción.</div>
+      <div id="result" class="result hidden">
+        <div class="result-grid">
+          <div class="result-item">
+            <span class="label">Clase</span>
+            <span id="resultLabel" class="value badge">-</span>
+          </div>
+          <div class="result-item">
+            <span class="label">Class ID</span>
+            <span id="resultClassId" class="value">-</span>
+          </div>
+          <div class="result-item">
+            <span class="label">Score</span>
+            <span id="resultScore" class="value">-</span>
+          </div>
+          <div class="result-item">
+            <span class="label">Tipo de score</span>
+            <span id="resultScoreType" class="value">-</span>
+          </div>
+          <div class="result-item">
+            <span class="label">Modelo</span>
+            <span id="resultModel" class="value">-</span>
+          </div>
+          <div class="result-item">
+            <span class="label">Request ID</span>
+            <span id="resultRequestId" class="value mono">-</span>
+          </div>
+        </div>
+        <p class="note">Nota: el score proviene de <code>decision_function</code> (no es una probabilidad calibrada). Un valor más negativo indica mayor confianza hacia <strong>WithMask</strong> y más positivo hacia <strong>WithoutMask</strong>, según el modelo.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. Corrección humana</h2>
+      <p class="muted">Si la predicción es incorrecta, registra la etiqueta correcta. Esto no modifica el modelo.</p>
+      <div class="feedback-row">
+        <label for="correctedLabel">Etiqueta correcta</label>
+        <select id="correctedLabel">
+          <option value="WithMask">WithMask (con tapabocas)</option>
+          <option value="WithoutMask">WithoutMask (sin tapabocas)</option>
+        </select>
+        <button id="feedbackBtn" class="secondary" type="button" disabled>Enviar corrección</button>
+      </div>
+      <label for="comment" class="comment-label">Comentario (opcional)</label>
+      <textarea id="comment" rows="3" maxlength="500" placeholder="Ej.: la imagen tiene mala iluminación"></textarea>
+      <p id="feedbackStatus" class="status" aria-live="polite"></p>
+    </section>
+
+    <footer class="footer">
+      <p><strong>Aviso:</strong> prototipo académico, no usar para decisiones automáticas ni de control de acceso.</p>
+    </footer>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

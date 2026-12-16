@@ -1,0 +1,39 @@
+# Python / tooling
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# VCS / IDE
+.git/
+.github/
+.vscode/
+.idea/
+
+# Data and generated artifacts not needed for runtime image
+data/raw/
+data/interim/
+data/processed/
+reports/
+logs/
+mlruns/
+
+# Local env / temp
+.env
+.env.*
+*.log
+tmp/
+temp/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Keep model artifact (needed at runtime)
+!artifacts/
+!artifacts/modeling/
+!artifacts/modeling/selected_model.joblib

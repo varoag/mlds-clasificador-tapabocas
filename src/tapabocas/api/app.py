@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -59,10 +60,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     _configure_logging(settings.log_level)
 
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        service: InferenceService = app.state.inference
+        try:
+            service.load()
+            app.state.model_load_error = None
+            LOGGER.info(
+                "Modelo cargado: name=%s path=%s image_size=%s",
+                service.model_name,
+                settings.model_path,
+                service.image_size,
+            )
+        except Exception as exc:
+            app.state.model_load_error = str(exc)
+            LOGGER.exception("No se pudo cargar el modelo al iniciar: %s", exc)
+        yield
+
     app = FastAPI(
         title="Tapabocas Classifier API",
         version=__version__,
         description="API de inferencia para clasificar imágenes con/sin tapabocas.",
+        lifespan=lifespan,
     )
     app.state.settings = settings
     app.state.inference = InferenceService(settings.model_path)
@@ -116,21 +135,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers["X-Request-ID"] = request_id
         return response
 
-    @app.on_event("startup")
-    async def startup_load_model() -> None:
-        service: InferenceService = app.state.inference
-        try:
-            service.load()
-            app.state.model_load_error = None
-            LOGGER.info(
-                "Modelo cargado: name=%s path=%s image_size=%s",
-                service.model_name,
-                settings.model_path,
-                service.image_size,
-            )
-        except Exception as exc:
-            app.state.model_load_error = str(exc)
-            LOGGER.exception("No se pudo cargar el modelo al iniciar: %s", exc)
 
     @app.get("/health", response_model=HealthResponse)
     async def health() -> HealthResponse:

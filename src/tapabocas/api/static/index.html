@@ -9,41 +9,81 @@
 <body>
   <main class="container">
     <header class="header">
-      <p class="eyebrow">MLDS · Fase 4 · Despliegue</p>
-      <h1>Clasificador de tapabocas</h1>
-      <p class="subtitle">Carga una fotografía con un rostro principal visible para estimar si usa tapabocas.</p>
+      <div class="header-top">
+        <div>
+          <p class="eyebrow">MLDS · Fase 4 · Despliegue</p>
+          <h1>Clasificador de tapabocas</h1>
+          <p class="subtitle">Carga una fotografía con un rostro principal visible para estimar si usa tapabocas.</p>
+        </div>
+        <div id="healthBadge" class="health-badge health-unknown" aria-live="polite">
+          <span class="dot"></span>
+          <span id="healthText">Comprobando servicio...</span>
+        </div>
+      </div>
     </header>
 
     <section class="card">
-      <h2>1. Cargar imagen</h2>
-      <div class="upload-row">
-        <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" />
-        <button id="predictBtn" class="primary" type="button">Clasificar</button>
+      <div class="card-title-row">
+        <h2>1. Cargar imagen</h2>
+        <span class="step-pill">Paso 1</span>
       </div>
-      <p class="hint">Formatos: JPG, PNG, WEBP, BMP. Máximo configurado por el servicio (por defecto 5 MB).</p>
+
+      <div id="dropZone" class="drop-zone" tabindex="0">
+        <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" />
+        <div class="drop-zone-copy">
+          <p class="drop-zone-main"><strong>Arrastra una imagen aquí</strong> o usa el selector de archivo</p>
+          <p class="hint">Formatos permitidos: JPG, PNG, WEBP, BMP. Tamaño máximo: 5 MB (o el configurado en la API).</p>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <button id="predictBtn" class="primary" type="button">Clasificar imagen</button>
+        <button id="clearBtn" class="secondary" type="button">Limpiar</button>
+        <span id="fileMeta" class="file-meta muted">Ningún archivo seleccionado.</span>
+      </div>
+
       <div class="preview-wrap">
         <img id="preview" class="preview hidden" alt="Vista previa de la imagen seleccionada" />
-        <div id="previewPlaceholder" class="preview-placeholder">Vista previa de la imagen</div>
+        <div id="previewPlaceholder" class="preview-placeholder">
+          <div>
+            <p class="placeholder-title">Vista previa</p>
+            <p class="muted">La imagen seleccionada aparecerá aquí antes de enviarla.</p>
+          </div>
+        </div>
       </div>
       <p id="status" class="status" aria-live="polite"></p>
     </section>
 
     <section class="card">
-      <h2>2. Resultado</h2>
-      <div id="resultEmpty" class="muted">Aún no hay una predicción.</div>
+      <div class="card-title-row">
+        <h2>2. Resultado de predicción</h2>
+        <span class="step-pill">Paso 2</span>
+      </div>
+
+      <div id="resultEmpty" class="empty-state">
+        <p class="empty-title">Aún no hay una predicción</p>
+        <p class="muted">Carga una imagen y pulsa <strong>Clasificar imagen</strong> para ver el resultado.</p>
+      </div>
+
       <div id="result" class="result hidden">
-        <div class="result-grid">
-          <div class="result-item">
-            <span class="label">Clase</span>
-            <span id="resultLabel" class="value badge">-</span>
+        <div class="result-header">
+          <div>
+            <p class="label">Predicción</p>
+            <div id="resultLabel" class="prediction-badge">-</div>
           </div>
+          <div class="result-summary">
+            <p id="resultSummary" class="muted">-</p>
+          </div>
+        </div>
+
+        <div class="result-grid">
           <div class="result-item">
             <span class="label">Class ID</span>
             <span id="resultClassId" class="value">-</span>
           </div>
           <div class="result-item">
             <span class="label">Score</span>
-            <span id="resultScore" class="value">-</span>
+            <span id="resultScore" class="value mono">-</span>
           </div>
           <div class="result-item">
             <span class="label">Tipo de score</span>
@@ -54,32 +94,59 @@
             <span id="resultModel" class="value">-</span>
           </div>
           <div class="result-item">
+            <span class="label">Tamaño de imagen (modelo)</span>
+            <span id="resultImageSize" class="value">-</span>
+          </div>
+          <div class="result-item result-item-wide">
             <span class="label">Request ID</span>
-            <span id="resultRequestId" class="value mono">-</span>
+            <div class="request-id-row">
+              <span id="resultRequestId" class="value mono">-</span>
+              <button id="copyRequestIdBtn" class="tiny" type="button">Copiar</button>
+            </div>
           </div>
         </div>
-        <p class="note">Nota: el score proviene de <code>decision_function</code> (no es una probabilidad calibrada). Un valor más negativo indica mayor confianza hacia <strong>WithMask</strong> y más positivo hacia <strong>WithoutMask</strong>, según el modelo.</p>
+
+        <p class="note">
+          <strong>Interpretación:</strong> el score es de <code>decision_function</code> (no probabilidad calibrada).
+          Valores más negativos tienden a <strong>WithMask</strong>; valores más positivos tienden a <strong>WithoutMask</strong>.
+        </p>
       </div>
     </section>
 
-    <section class="card">
-      <h2>3. Corrección humana</h2>
-      <p class="muted">Si la predicción es incorrecta, registra la etiqueta correcta. Esto no modifica el modelo.</p>
-      <div class="feedback-row">
-        <label for="correctedLabel">Etiqueta correcta</label>
-        <select id="correctedLabel">
-          <option value="WithMask">WithMask (con tapabocas)</option>
-          <option value="WithoutMask">WithoutMask (sin tapabocas)</option>
-        </select>
-        <button id="feedbackBtn" class="secondary" type="button" disabled>Enviar corrección</button>
+    <section class="card" id="feedbackCard">
+      <div class="card-title-row">
+        <h2>3. Corrección humana (opcional)</h2>
+        <span class="step-pill">Paso 3</span>
       </div>
-      <label for="comment" class="comment-label">Comentario (opcional)</label>
-      <textarea id="comment" rows="3" maxlength="500" placeholder="Ej.: la imagen tiene mala iluminación"></textarea>
-      <p id="feedbackStatus" class="status" aria-live="polite"></p>
+      <p class="muted">Si la predicción es incorrecta, envía la etiqueta correcta. Esto se registra para revisión y <strong>no modifica el modelo</strong>.</p>
+
+      <div id="feedbackLocked" class="feedback-locked">
+        Primero realiza una predicción para habilitar el envío de corrección.
+      </div>
+
+      <div id="feedbackForm" class="hidden">
+        <div class="feedback-row">
+          <div class="field">
+            <label for="correctedLabel">Etiqueta correcta</label>
+            <select id="correctedLabel">
+              <option value="WithMask">WithMask (con tapabocas)</option>
+              <option value="WithoutMask">WithoutMask (sin tapabocas)</option>
+            </select>
+          </div>
+          <div class="field field-action">
+            <label class="invisible-label" for="feedbackBtn">Acción</label>
+            <button id="feedbackBtn" class="secondary" type="button" disabled>Enviar corrección</button>
+          </div>
+        </div>
+
+        <label for="comment" class="comment-label">Comentario (opcional)</label>
+        <textarea id="comment" rows="3" maxlength="500" placeholder="Ej.: iluminación baja, rostro parcialmente oculto, etc."></textarea>
+        <p id="feedbackStatus" class="status" aria-live="polite"></p>
+      </div>
     </section>
 
     <footer class="footer">
-      <p><strong>Aviso:</strong> prototipo académico, no usar para decisiones automáticas ni de control de acceso.</p>
+      <p><strong>Aviso:</strong> prototipo académico. No usar para decisiones automáticas ni de control de acceso.</p>
     </footer>
   </main>
   <script src="/static/app.js"></script>

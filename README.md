@@ -4,8 +4,7 @@ Proyecto académico MLDS M6. El repositorio cubre:
 
 - **Fase 2**: definición de datos, análisis exploratorio (EDA) y preprocesamiento.
 - **Fase 3**: extracción de características clásicas, modelado baseline/comparación y reporte de resultados.
-
-No incluye API, frontend ni despliegue.
+- **Fase 4**: despliegue local/Docker con API FastAPI, frontend estático y registro de correcciones humanas.
 
 ## Estructura de datos esperada
 
@@ -103,13 +102,53 @@ python scripts/modeling/predict.py --sample-test 0
 
 El script carga el modelo guardado, aplica la misma extracción de características y muestra la clase predicha (`WithMask` / `WithoutMask`).
 
+## Despliegue (Fase 4)
+
+El servicio de inferencia se implementa en `src/tapabocas/api/` (FastAPI + frontend estático).
+
+### Ejecutar localmente
+
+```powershell
+python -m pip install -e ".[dev,deploy]"
+uvicorn tapabocas.api.app:app --host 127.0.0.1 --port 8000
+```
+
+- UI: http://127.0.0.1:8000/
+- Health: http://127.0.0.1:8000/health
+- OpenAPI: http://127.0.0.1:8000/docs
+
+### Ejecutar con Docker
+
+```powershell
+docker build -t tapabocas-api .
+docker run --rm -p 8000:8000 tapabocas-api
+```
+
+O con Docker Compose:
+
+```powershell
+docker compose up --build
+```
+
+### Endpoints principales
+
+- `GET /health`: estado del servicio/modelo.
+- `POST /predict`: recibe una imagen (`multipart/form-data`, campo `file`) y devuelve `class_id`, `label`, `score`, `request_id`.
+- `POST /feedback`: registra una corrección humana en JSONL.
+
+Documentación detallada:
+- `docs/deployment/deploymentdoc.md`
+- `docs/deployment/deployment_architecture.md`
+- `docs/deployment/infrastructure.md`
+- `docs/deployment/costs_and_maintenance.md`
+
 ## Pruebas
 
 ```powershell
-pytest
+python -m pytest -q
 ```
 
-Las pruebas usan fixtures sintéticos pequeños; no reemplazan la ejecución con los datos reales.
+Las pruebas usan fixtures sintéticos pequeños y el artefacto local del modelo para la API; no reemplazan la ejecución con los datos reales.
 
 ## Etiquetas
 
@@ -118,7 +157,8 @@ Las pruebas usan fixtures sintéticos pequeños; no reemplazan la ejecución con
 
 ## Alcance y cautelas
 
-- No incluye entrenamiento CNN, API, frontend ni despliegue.
+- No incluye entrenamiento CNN ni reentrenamiento automático en producción.
+- El despliegue implementado es un prototipo académico (API + frontend estático + Docker). No incluye autenticación, persistencia de imágenes ni orquestación cloud avanzada.
 - El preprocesamiento actual excluye filas con `same_image_path_different_hashes` (nombres de archivo repetidos entre clases con distinto contenido) y duplicados por hash; revisa `data/processed/preprocessing_summary.json` para ver el impacto real.
 - Las diferencias de resolución por clase pueden actuar como atajo espurio; el redimensionamiento no elimina por sí solo ese sesgo.
 - Si el escenario real usa fotos completas de cámara, puede requerirse detección de rostros antes de clasificar.

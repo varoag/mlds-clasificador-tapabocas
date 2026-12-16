@@ -1,95 +1,129 @@
-# Clasificador de fotografías con y sin tapabocas
+﻿# Clasificador de fotografías con y sin tapabocas
 
-Proyecto académico MLDS M6. Esta entrega cubre la **Fase 2: definición de datos, análisis exploratorio (EDA) y preprocesamiento**. No entrena modelos ni implementa una aplicación.
+Proyecto académico MLDS M6. El repositorio cubre:
+
+- **Fase 2**: definición de datos, análisis exploratorio (EDA) y preprocesamiento.
+- **Fase 3**: extracción de características clásicas, modelado baseline/comparación y reporte de resultados.
+
+No incluye API, frontend ni despliegue.
 
 ## Estructura de datos esperada
 
-Coloque los archivos originales proporcionados por el proyecto en:
+Coloca los archivos originales en:
 
 ```text
 data/raw/train.parquet
 data/interim/inventory.csv
 ```
 
-`train.parquet` contiene una columna estructurada `image` (`bytes`, `path`) y una columna `label`; `inventory.csv` contiene el inventario de ocho variables documentadas en `docs/data/data_dictionary.md`.
+- `train.parquet`: columna `image` (`bytes`, `path`) y columna `label`.
+- `inventory.csv`: inventario documentado en `docs/data/data_dictionary.md`.
 
-Los datos originales no se modifican. Los análisis y derivados se escriben en `reports/` y `data/processed/`.
-El archivo `data/raw/train.parquet` se almacena con Git LFS; después de clonar el repositorio, ejecuta `git lfs pull` para descargarlo.
+Los datos originales no se modifican. Los derivados se escriben en `reports/` y `data/processed/`.
+
+> `data/raw/train.parquet` está en Git LFS. Después de clonar: `git lfs pull`.
 
 ## Instalación
 
-Desde la raíz del repositorio:
+Desde la raíz del repositorio (PowerShell):
 
-```bash
-python -m pip install -e .
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
 
-## Ejecutar el análisis exploratorio
+## Cómo correr el proyecto
 
-```bash
+Ejecutar en este orden:
+
+### 1) EDA
+
+```powershell
 python scripts/eda/main.py
 ```
 
-El EDA lee el inventario y el Parquet cuando ambos están disponibles. Genera tablas CSV/JSON, figuras PNG y actualiza `docs/data/data_summary.md`. Si el Parquet no existe o contiene un puntero Git LFS en lugar de los bytes reales, el script informa la limitación y conserva los análisis que pueden calcularse desde el inventario. No simula estadísticas ni fotografías.
+Lee el inventario y el Parquet (si está disponible), genera tablas/figuras y actualiza `docs/data/data_summary.md`.
 
-## Ejecutar el preprocesamiento
+Salidas: `reports/figures/`, `reports/tables/`.
 
-```bash
+### 2) Preprocesamiento
+
+```powershell
 python scripts/preprocessing/main.py
 ```
 
-El flujo valida el inventario, aparta registros no válidos con su motivo, elimina duplicados exactos conservando la primera aparición estable y crea una división estratificada por clase de 70 % entrenamiento, 15 % validación y 15 % prueba. La asignación se realiza por `image_sha256`, de modo que un mismo hash no puede aparecer en más de un conjunto.
+Valida el inventario, excluye registros no válidos (con trazabilidad), elimina duplicados exactos por `image_sha256` y crea particiones estratificadas 70/15/15 por hash (sin fuga entre splits).
 
-Salidas principales:
+Salidas principales (`data/processed/`):
 
 ```text
-data/processed/
-├── clean_inventory.csv
-├── removed_records.csv
-├── quality_excluded_records.csv
-├── duplicate_records_removed.csv
-├── train.csv
-├── validation.csv
-├── test.csv
-└── preprocessing_summary.json
+clean_inventory.csv
+removed_records.csv
+quality_excluded_records.csv
+duplicate_records_removed.csv
+train.csv
+validation.csv
+test.csv
+preprocessing_summary.json
 ```
 
-Para exportar opcionalmente las imágenes transformadas (RGB, tamaño configurable y píxeles en PNG):
+Opcional (exportar imágenes transformadas a PNG):
 
-```bash
+```powershell
 python scripts/preprocessing/main.py --export-images --image-size 128
 ```
 
-Las transformaciones de `src/tapabocas/preprocessing/transformations.py` también exponen una función que devuelve un arreglo `float32` normalizado al intervalo `[0, 1]`. No se crean tensores ni se entrena una red neuronal.
+### 3) Modelado (Fase 3)
+
+```powershell
+python scripts/modeling/main.py
+```
+
+Extrae características (HOG + LBP + histogramas RGB) desde el Parquet, entrena baseline y modelos candidatos, selecciona el mejor en validación y evalúa en test.
+
+Salidas:
+
+- Reportes: `reports/modeling/` (`metrics.json`, `model_comparison.csv`, `model_comparison.png`, `predictions_test.csv`, `selected_features.csv`)
+- Modelo guardado: `artifacts/modeling/selected_model.joblib`
+- Documentación: `docs/modeling/`
+
+### 4) Ver una predicción del modelo (demo)
+
+Con el modelo ya entrenado (`artifacts/modeling/selected_model.joblib`):
+
+```powershell
+# Predecir una imagen local
+python scripts/modeling/predict.py --image-path ruta\a\una_imagen.jpg
+
+# Demo rápida con una muestra del conjunto de test (índice 0-based)
+python scripts/modeling/predict.py --sample-test 0
+```
+
+El script carga el modelo guardado, aplica la misma extracción de características y muestra la clase predicha (`WithMask` / `WithoutMask`).
 
 ## Pruebas
 
-```bash
+```powershell
 pytest
 ```
 
-Las pruebas utilizan datos e imágenes sintéticos de pequeño tamaño exclusivamente como fixtures de software. No se mezclan con los resultados del dataset real ni se usan para documentar estadísticas del proyecto.
+Las pruebas usan fixtures sintéticos pequeños; no reemplazan la ejecución con los datos reales.
 
 ## Etiquetas
 
-- `0`: `WithMask` (fotografía de persona con tapabocas).
-- `1`: `WithoutMask` (fotografía de persona sin tapabocas).
+- `0`: `WithMask` (con tapabocas)
+- `1`: `WithoutMask` (sin tapabocas)
 
 ## Alcance y cautelas
 
-- No incluye entrenamiento CNN, evaluación de modelos, API, frontend ni despliegue.
-- Las dimensiones cuadradas y diferencias de resolución halladas en el dataset deben considerarse al evaluar generalización. El redimensionamiento homogéneo no elimina por sí solo una correlación entre resolución y etiqueta.
-- Las fotografías de una cámara móvil pueden incluir escenas completas o varios rostros. El dataset actual parece estar compuesto por recortes faciales; una aplicación futura podría requerir un detector de rostros previo al clasificador.
-- La procedencia exacta/revisión del dataset de Hugging Face debe fijarse a partir de la implementación de adquisición original y registrarse antes de una reproducción de adquisición completa.
+- No incluye entrenamiento CNN, API, frontend ni despliegue.
+- El preprocesamiento actual excluye filas con `same_image_path_different_hashes` (nombres de archivo repetidos entre clases con distinto contenido) y duplicados por hash; revisa `data/processed/preprocessing_summary.json` para ver el impacto real.
+- Las diferencias de resolución por clase pueden actuar como atajo espurio; el redimensionamiento no elimina por sí solo ese sesgo.
+- Si el escenario real usa fotos completas de cámara, puede requerirse detección de rostros antes de clasificar.
 
-## Fuente y repositorio de referencia
+## Fuente
 
-Repositorio declarado por el proyecto: <https://github.com/varoag/mlds-clasificador-tapabocas>.
-Fuente del dataset declarada en la planificación: Face-Mask-Detection, distribuido desde Hugging Face.
-
-## Rúbrica y auditoría de integración
-
-- `docs/data/rubric_traceability.md` relaciona cada requisito de la rúbrica con sus archivos y comandos de comprobación.
-- `docs/INTEGRACION_FASE2.md` explica cómo integrar este paquete en la copia de GitHub sin eliminar módulos o documentación originales que no fueron parte de esta entrega.
-- `IMPLEMENTACION_FASE2.md` registra las pruebas ejecutadas y las validaciones que aún deben realizarse contra los datos reales de Drive.
+- Repositorio: <https://github.com/varoag/mlds-clasificador-tapabocas>
+- Dataset: Face-Mask-Detection (Hugging Face), revisión fijada en el código de adquisición.

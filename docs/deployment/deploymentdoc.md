@@ -1,71 +1,244 @@
-# Despliegue del clasificador de tapabocas (plan)
+# Despliegue del clasificador de tapabocas (Fase 4)
 
-> Estado: documento de planeación. Describe el despliegue que se quiere lograr; todavía no hay servicio web, modelo entrenado ni código de despliegue en esta rama.
+Guía principal para ejecutar el servicio de inferencia del clasificador de tapabocas (`WithMask` / `WithoutMask`).
 
-## Infraestructura
+## Resumen
 
-- **Nombre del modelo:** clasificador de imágenes con y sin tapabocas (prototipo académico).
-- **Plataforma de despliegue (prevista):** servicio web pequeño compuesto por un frontend y un backend que actúan como capa de despliegue. El backend se comunicará con el desarrollo de machine learning que se implementará más adelante. Ejecución local prevista; sin proveedor de nube ni framework fijado en este momento.
-- **Requisitos técnicos (estimados):**
-  - Python y el entorno definido por `pyproject.toml`.
-  - Dependencias de procesamiento de imágenes y de la capa web, por definir e incorporar cuando se implementen.
-  - Módulos de ML previstos en `src/nombre_paquete/preprocessing`, `src/nombre_paquete/models` y `src/nombre_paquete/training`; hoy vacíos en esta rama.
-  - Un artefacto de modelo entrenado, todavía no generado.
-- **Requisitos de seguridad (previstos):** prototipo sin autenticación; las imágenes se procesan en memoria y no se persisten en el servidor; antes de usar fotografías reales o exponer el servicio debe revisarse el consentimiento de las personas y las condiciones de uso de los datos.
-- **Diagrama de arquitectura (previsto):**
+- **Tipo:** API web + frontend estático mínimo (FastAPI).
+- **Modelo:** `artifacts/modeling/selected_model.joblib` (SVC RBF + ANOVA + StandardScaler, Fase 3).
+- **Inferencia:** reutiliza `tapabocas.modeling.features.extract_features` (HOG + LBP + histograma RGB).
+- **Estado:** servicio stateless; el modelo se carga una sola vez al iniciar.
+- **Destino de referencia:** Docker local. Opción cloud documentada (demo): **Render (plan free)**.
 
-```mermaid
-flowchart LR
-    U["Revisor / usuario"]
-    F["Frontend<br/>carga de imagen y corrección"]
-    B["Backend<br/>capa de despliegue"]
-    ML["Desarrollo de ML<br/>preprocessing + models (por implementar)"]
-    R["Resultado<br/>clase + confianza"]
+Documentos relacionados:
+- `docs/deployment/deployment_architecture.md` (arquitectura)
+- `docs/deployment/infrastructure.md` (infraestructura)
+- `docs/deployment/costs_and_maintenance.md` (costos y mantenimiento)
+- `docs/deployment/implementation_plan.md` (plan de implementación)
 
-    U -->|"Selecciona una foto"| F
-    F -->|"Envía la imagen"| B
-    B -->|"Invoca la predicción"| ML
-    ML -->|"Clase estimada"| B
-    B -->|"Clase y confianza"| F
-    F -->|"Muestra y permite corregir"| U
+## Prerrequisitos
+
+- Python 3.10+ (probado en 3.13)
+- `pip`
+- Modelo disponible en `artifacts/modeling/selected_model.joblib`
+- (Opcional) Docker Desktop / Docker Engine + Docker Compose
+
+## Instalación local
+
+Desde la raíz del repositorio:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev,deploy]"
 ```
 
-La interfaz y el backend son la capa de despliegue; el modelo y su preprocesamiento son una capa independiente que se conectará mediante el contrato descrito en `src/nombre_paquete/visualization/`.
+## Ejecución local (API + frontend)
 
-## Código de despliegue (previsto)
+```powershell
+.\.venv\Scripts\Activate.ps1
+uvicorn tapabocas.api.app:app --host 127.0.0.1 --port 8000
+```
 
-- **Archivo principal:** aún no existe. Está previsto un punto de entrada en el backend que iniciará el servicio web; el frontend será servido por la misma aplicación o por un servidor estático simple, según se decida al implementar.
-- **Rutas de acceso previstas:**
-  - `src/nombre_paquete/visualization/`: documentación de la capa de despliegue y, en el futuro, el código del frontend y del backend.
-  - `src/nombre_paquete/preprocessing/`, `src/nombre_paquete/models/`, `src/nombre_paquete/training/`: desarrollo de machine learning que alimentará las predicciones.
-  - `docs/deployment/deploymentdoc.md`: este plan.
-- **Variables de entorno previstas:** `APP_HOST`, `APP_PORT`, `MODEL_PATH`. No tienen valores asignados todavía y deben documentarse con su significado al implementar el servicio.
+Abrir:
+- Frontend: http://127.0.0.1:8000/
+- Salud: http://127.0.0.1:8000/health
+- Docs OpenAPI (Swagger): http://127.0.0.1:8000/docs
 
-## Documentación del despliegue (instrucciones previstas)
+## Variables de entorno
 
-- **Instalación:** crear el entorno Python, instalar el proyecto definido en `pyproject.toml` y añadir las dependencias que se seleccionen para la capa web y el procesamiento de imágenes.
-- **Configuración:** definir `APP_HOST`, `APP_PORT` y `MODEL_PATH` en el entorno de ejecución; verificar que la ruta del artefacto del modelo sea accesible.
-- **Uso:** iniciar el servicio, abrir la interfaz en el navegador, cargar una fotografía con un rostro principal visible y leer la clase estimada junto con su confianza. El revisor podrá corregir el resultado desde la propia interfaz. Las entradas grupales, ambiguas o sin rostro quedan fuera del protocolo previsto.
-- **Mantenimiento:** registrar cambios de dependencias y de contrato de la API, versionar el artefacto del modelo, conservar los logs de predicciones y errores, y repetir la verificación de extremo a extremo después de cada actualización.
+| Variable | Default | Descripción |
+|---|---:|---|
+| `APP_HOST` | `0.0.0.0` | Host de escucha |
+| `APP_PORT` | `8000` | Puerto de escucha |
+| `MODEL_PATH` | `artifacts/modeling/selected_model.joblib` | Ruta al modelo `.joblib` |
+| `MAX_UPLOAD_MB` | `5` | Tamaño máximo de imagen (MB) |
+| `FEEDBACK_LOG_PATH` | `logs/feedback.jsonl` | Archivo JSONL de correcciones humanas |
+| `LOG_LEVEL` | `INFO` | Nivel de logs |
+| `CORS_ORIGINS` | `*` | Orígenes CORS permitidos (separados por coma). Restringir fuera de local. |
 
-### Verificación prevista antes de dar el servicio por listo
+Ejemplo (PowerShell):
 
-1. El servicio inicia con las variables de entorno documentadas.
-2. La interfaz carga y envía una imagen de prueba.
-3. El backend invoca al módulo de ML y recibe una clase válida.
-4. La respuesta incluye clase y confianza y se muestra en la interfaz.
-5. La corrección humana queda registrada.
-6. Se documentan los errores y su comportamiento esperado.
+```powershell
+$env:MODEL_PATH="artifacts/modeling/selected_model.joblib"
+$env:MAX_UPLOAD_MB="5"
+uvicorn tapabocas.api.app:app --host 127.0.0.1 --port 8000
+```
 
-## Estado y próximos pasos
+## API
 
-| Paso | Estado |
-| --- | --- |
-| Documentar el despliegue deseado | Hecho en este documento |
-| Organizar la documentación de la capa web | Previsto en `src/nombre_paquete/visualization/` |
-| Implementar preprocesamiento y modelo | Pendiente |
-| Implementar backend y frontend | Pendiente |
-| Probar el servicio de extremo a extremo | Pendiente |
-| Publicar el servicio | Pendiente |
+### `GET /health`
 
-Este documento se actualizará cuando el servicio pase de ser una propuesta a una implementación ejecutable.
+Respuesta (200):
+```json
+{
+  "status": "ok",
+  "model_loaded": true,
+  "model_name": "svc_rbf_anova",
+  "version": "0.2.0"
+}
+```
+
+### `POST /predict`
+
+- Request: `multipart/form-data`
+- Campo: `file` (imagen JPG/PNG/WEBP/BMP)
+
+Ejemplo (curl):
+```bash
+curl -X POST "http://127.0.0.1:8000/predict" \
+  -H "accept: application/json" \
+  -F "file=@data/example/example_image.jpg"
+```
+
+Respuesta (200):
+```json
+{
+  "request_id": "uuid",
+  "class_id": 0,
+  "label": "WithMask",
+  "score": -0.824005,
+  "score_type": "decision_function",
+  "model_name": "svc_rbf_anova",
+  "image_size": 64
+}
+```
+
+Errores esperados:
+- `400`: archivo faltante, formato no soportado, imagen vacía/dañada
+- `413`: imagen excede `MAX_UPLOAD_MB`
+- `422`: payload inválido
+- `503`: modelo no disponible
+- `500`: error interno
+
+### `POST /feedback`
+
+Request JSON:
+```json
+{
+  "request_id": "uuid",
+  "predicted_label": "WithMask",
+  "corrected_label": "WithoutMask",
+  "comment": "opcional"
+}
+```
+
+Respuesta (200):
+```json
+{"status":"recorded"}
+```
+
+El feedback se agrega como una línea JSON en `FEEDBACK_LOG_PATH` (JSONL). No se guardan imágenes.
+
+## Ejecución con Docker
+
+### Build
+
+```powershell
+docker build -t tapabocas-api .
+```
+
+### Run
+
+```powershell
+docker run --rm -p 8000:8000 --name tapabocas-api tapabocas-api
+```
+
+Con volumen para feedback/logs:
+
+```powershell
+docker run --rm -p 8000:8000 -v ${PWD}/logs:/app/logs --name tapabocas-api tapabocas-api
+```
+
+Con modelo externo (sin reconstruir imagen):
+
+```powershell
+docker run --rm -p 8000:8000 \
+  -e MODEL_PATH=/models/selected_model.joblib \
+  -v ${PWD}/artifacts/modeling/selected_model.joblib:/models/selected_model.joblib:ro \
+  -v ${PWD}/logs:/app/logs \
+  --name tapabocas-api tapabocas-api
+```
+
+### Docker Compose
+
+```powershell
+docker compose up --build
+```
+
+Detener:
+```powershell
+docker compose down
+```
+
+## Despliegue en Render (opción cloud gratuita para demo)
+
+> Opción documentada para **mostrar** el proyecto (no entorno productivo crítico).
+
+Configuración sugerida (Render Web Service):
+- Tipo: **Web Service**
+- Runtime: **Docker** (usar el `Dockerfile` del repo)
+- Plan: **Free**
+- Puerto: Render asigna `PORT`; usar comando de inicio compatible:
+  - `uvicorn tapabocas.api.app:app --host 0.0.0.0 --port $PORT`
+- Variables de entorno:
+  - `MODEL_PATH=/app/artifacts/modeling/selected_model.joblib`
+  - `MAX_UPLOAD_MB=5`
+  - `LOG_LEVEL=INFO`
+  - `CORS_ORIGINS=https://<tu-servicio>.onrender.com` (o `*` solo para demo)
+
+Limitaciones del plan free (a documentar):
+- Puede entrar en suspensión por inactividad y tardar en "despertar" (cold start).
+- Recursos limitados; no apto para carga alta.
+- Sin SLA/garantías de disponibilidad para uso crítico.
+- El filesystem puede no ser persistente entre despliegues/instancias: el feedback JSONL puede perderse; para persistencia real usar almacenamiento externo.
+
+## Verificación E2E (manual)
+
+1. Levantar el servicio (local o Docker).
+2. Verificar salud:
+   ```powershell
+   curl http://127.0.0.1:8000/health
+   ```
+3. Enviar una predicción:
+   ```powershell
+   curl -X POST "http://127.0.0.1:8000/predict" -F "file=@data/example/example_image.jpg"
+   ```
+4. Abrir `http://127.0.0.1:8000/`, cargar una imagen y confirmar que se muestra el resultado.
+5. Enviar una corrección desde la UI y validar que se crea/actualiza `logs/feedback.jsonl`.
+
+## Pruebas automatizadas
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python -m pytest -q
+```
+
+Las pruebas API usan `FastAPI TestClient` y el modelo local `artifacts/modeling/selected_model.joblib`.
+
+## Troubleshooting
+
+- **`Modelo no está disponible` / no carga al iniciar**
+  - Verificar `MODEL_PATH`.
+  - Confirmar que el archivo `.joblib` existe y corresponde al modelo de Fase 3.
+- **Error al cargar joblib por versión de scikit-learn**
+  - Alinear versiones de `scikit-learn`/`joblib` con el entorno que generó el artefacto.
+  - Reconstruir imagen Docker después de ajustar dependencias.
+- **`413` imagen demasiado grande**
+  - Aumentar `MAX_UPLOAD_MB` (con criterio) o reducir el tamaño de la imagen.
+- **`400` formato no soportado / imagen dañada**
+  - Usar JPG/PNG/WEBP/BMP válido.
+- **Docker no construye/arranca**
+  - Verificar que Docker Desktop/daemon esté activo.
+  - Revisar logs: `docker logs tapabocas-api`.
+- **Feedback no aparece**
+  - Verificar `FEEDBACK_LOG_PATH` y permisos de escritura.
+  - Si se ejecuta en contenedor, montar volumen en `/app/logs`.
+
+## Alcance y seguridad
+
+- Prototipo académico: no usar para decisiones automáticas.
+- No se persisten imágenes subidas.
+- CORS por defecto permisivo para desarrollo; restringir en despliegues reales.
+- No hay autenticación/autorización (fuera de alcance).
